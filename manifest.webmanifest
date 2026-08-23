@@ -1,0 +1,21 @@
+{
+  "name": "Учёт финансов",
+  "short_name": "Финансы",
+  "description": "Годовой стрик, ежедневный вердикт по покупкам и учёт трат. Данные хранятся локально.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait",
+  "background_color": "#1F1E1D",
+  "theme_color": "#1F1E1D",
+  "lang": "ru",
+  "dir": "ltr",
+  "categories": ["finance", "productivity", "lifestyle"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

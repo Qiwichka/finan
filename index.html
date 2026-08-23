@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Учёт финансов</title>
+<meta name="description" content="PWA для отслеживания трат: годовой стрик, ежедневный вердикт по покупкам и учёт расходов.">
+<meta name="theme-color" content="#1F1E1D">
+<meta name="color-scheme" content="dark">
+
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Финансы">
+
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- ── Онбординг ─────────────────────────────────────────────── -->
+<div id="onboarding" class="onboarding" hidden>
+  <div class="onboarding__inner">
+    <div class="mark" aria-hidden="true">
+      <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="40"/><circle cx="50" cy="50" r="40" class="mark__arc"/></svg>
+    </div>
+    <h1 class="onboarding__title">Учёт финансов</h1>
+    <p class="onboarding__sub">Год без лишних трат. Каждый день — один вердикт и одна сумма.</p>
+    <form id="onboarding-form" class="onboarding__form" autocomplete="off">
+      <label class="field">
+        <span class="field__label">Как тебя зовут?</span>
+        <input id="name-input" class="input" type="text" maxlength="24" placeholder="Имя" required>
+      </label>
+      <button class="btn btn--primary btn--block" type="submit">Начать</button>
+    </form>
+    <p class="onboarding__note">Данные хранятся только на этом устройстве.</p>
+  </div>
+</div>
+
+<!-- ── Приложение ────────────────────────────────────────────── -->
+<main id="app" class="app" hidden>
+  <div id="panes" class="panes">
+
+    <!-- Экран 1: главный -->
+    <section class="pane" id="pane-home" aria-label="Главный экран">
+      <div class="pane__inner">
+        <header class="head">
+          <p class="head__hi">Привет, <span id="hi-name">друг</span></p>
+          <p class="head__date" id="head-date"></p>
+        </header>
+
+        <div class="ring-wrap">
+          <svg class="ring" viewBox="0 0 240 240" role="img" aria-labelledby="ring-title">
+            <title id="ring-title">Прогресс годового стрика</title>
+            <circle class="ring__track" cx="120" cy="120" r="106"/>
+            <circle class="ring__bar" id="ring-bar" cx="120" cy="120" r="106"/>
+          </svg>
+          <div class="ring__center">
+            <div class="ring__num" id="streak-num">0</div>
+            <div class="ring__cap" id="streak-cap">дней подряд</div>
+            <div class="ring__sub" id="streak-sub">0 / 365</div>
+          </div>
+        </div>
+
+        <div class="verdict" id="verdict">
+          <div class="verdict__tag" id="verdict-tag">Товар дня</div>
+          <div class="verdict__text" id="verdict-text">Добавь товары в категории</div>
+          <div class="verdict__item" id="verdict-item"></div>
+        </div>
+
+        <div class="today" id="today-box">
+          <div class="today__row">
+            <span class="today__label">Потрачено сегодня</span>
+            <span class="today__val" id="today-val">—</span>
+          </div>
+          <button class="btn btn--primary btn--block" id="go-spend" type="button">Записать траты</button>
+          <p class="hint">Свайпни влево, чтобы открыть ввод →</p>
+        </div>
+
+        <button class="btn btn--ghost btn--block" id="install-btn" type="button" hidden>Установить приложение</button>
+      </div>
+    </section>
+
+    <!-- Экран 2: траты -->
+    <section class="pane" id="pane-spend" aria-label="Учёт трат">
+      <div class="pane__inner">
+        <header class="head">
+          <h2 class="head__title">Траты</h2>
+          <p class="head__date">Запиши сумму — день засчитается</p>
+        </header>
+
+        <form id="spend-form" class="spend" autocomplete="off">
+          <div class="spend__field">
+            <input id="spend-input" class="spend__input" type="text" inputmode="decimal"
+                   placeholder="0" aria-label="Сумма за сегодня">
+            <span class="spend__cur" id="spend-cur">₽</span>
+          </div>
+          <div class="chips" id="quick-chips"></div>
+          <button class="btn btn--primary btn--block" type="submit">Засчитать день</button>
+        </form>
+
+        <div class="stats">
+          <div class="stat"><div class="stat__v" id="sum-today">—</div><div class="stat__k">сегодня</div></div>
+          <div class="stat"><div class="stat__v" id="sum-week">—</div><div class="stat__k">7 дней</div></div>
+          <div class="stat"><div class="stat__v" id="sum-month">—</div><div class="stat__k">30 дней</div></div>
+        </div>
+
+        <h3 class="section-title">История</h3>
+        <ul class="log" id="log-list"></ul>
+      </div>
+    </section>
+
+    <!-- Экран 3: категории -->
+    <section class="pane" id="pane-items" aria-label="Категории товаров">
+      <div class="pane__inner">
+        <header class="head">
+          <h2 class="head__title">Категории</h2>
+          <p class="head__date">Твой список покупок по оценкам</p>
+        </header>
+
+        <div id="cats"></div>
+
+        <h3 class="section-title">Настройки</h3>
+        <div class="settings">
+          <label class="row">
+            <span class="row__k">Имя</span>
+            <input id="set-name" class="input input--sm" type="text" maxlength="24">
+          </label>
+          <label class="row">
+            <span class="row__k">Валюта</span>
+            <select id="set-cur" class="input input--sm">
+              <option>₽</option><option>$</option><option>€</option><option>₸</option><option>₴</option><option>Br</option>
+            </select>
+          </label>
+          <div class="row">
+            <span class="row__k">Данные</span>
+            <span class="row__actions">
+              <button class="btn btn--ghost btn--sm" id="export-btn" type="button">Экспорт</button>
+              <button class="btn btn--danger btn--sm" id="reset-btn" type="button">Сброс</button>
+            </span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <nav class="dots" id="dots" aria-label="Навигация по экранам">
+    <button class="dot is-active" type="button" data-i="0" aria-label="Главный"></button>
+    <button class="dot" type="button" data-i="1" aria-label="Траты"></button>
+    <button class="dot" type="button" data-i="2" aria-label="Категории"></button>
+  </nav>
+</main>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script src="app.js" defer></script>
+</body>
+</html>
