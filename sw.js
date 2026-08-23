@@ -1,5 +1,5 @@
-/* Service worker: офлайн-оболочка приложения. */
-const VERSION = 'finan-v2';
+﻿/* Service worker: РѕС„Р»Р°Р№РЅ-РѕР±РѕР»РѕС‡РєР° РїСЂРёР»РѕР¶РµРЅРёСЏ. */
+const VERSION = 'finan-v3';
 const SHELL = [
   './',
   'index.html',
@@ -32,7 +32,7 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
 
-  // Навигации: сеть → кэш → офлайн-оболочка.
+  // РќР°РІРёРіР°С†РёРё: СЃРµС‚СЊ в†’ РєСЌС€ в†’ РѕС„Р»Р°Р№РЅ-РѕР±РѕР»РѕС‡РєР°.
   if (req.mode === 'navigate') {
     e.respondWith(
       fetch(req)
@@ -46,7 +46,7 @@ self.addEventListener('fetch', e => {
     return;
   }
 
-  // Статика: кэш → сеть с дозаписью.
+  // РЎС‚Р°С‚РёРєР°: РєСЌС€ в†’ СЃРµС‚СЊ СЃ РґРѕР·Р°РїРёСЃСЊСЋ.
   e.respondWith(
     caches.match(req).then(hit => hit || fetch(req).then(res => {
       if (res.ok && res.type === 'basic') {
@@ -57,3 +57,4 @@ self.addEventListener('fetch', e => {
     }))
   );
 });
+

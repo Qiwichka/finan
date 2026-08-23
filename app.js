@@ -205,7 +205,8 @@ const shortDay = key => {
   return new Date(y, m - 1, d).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }).replace('.', '');
 };
 
-const CH = { padT: 16, padR: 42, plotH: 118, axisH: 18, gap: 2, days: 30 };
+// padR держит только подпись «ср.» — после снятия подписи максимума хватает 30
+const CH = { padT: 16, padR: 30, plotH: 118, axisH: 18, gap: 2, days: 30 };
 let chartOff = null; // снимает слушатели прошлой отрисовки
 
 function chartSeries() {
@@ -259,12 +260,9 @@ function renderChart() {
     `максимум ${money(peak)} — ${prettyDay(data[peakI].key)}. Значения по дням есть в списке «История» ниже.`);
   svg.textContent = '';
 
-  // Сетка: сплошные волосяные линии (верх шкалы и базовая)
-  svg.append(svgEl('line', { class: 'grid', x1: 0, y1: CH.padT, x2: plotW, y2: CH.padT }));
+  // Базовая линия — сплошная волосяная. Верхней линии шкалы нет:
+  // её подпись повторяла бы число, уже стоящее над столбцом-пиком.
   svg.append(svgEl('line', { class: 'grid', x1: 0, y1: base, x2: plotW, y2: base }));
-  const maxLbl = svgEl('text', { class: 'tick tick--num', x: plotW + 6, y: CH.padT + 3.5 });
-  maxLbl.textContent = shortNum(peak);
-  svg.append(maxLbl);
 
   // Опорная линия среднего — пунктир, потому что это порог, а не сетка
   const avgY = base - (avg / yMax) * CH.plotH;
