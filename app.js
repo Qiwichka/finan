@@ -182,6 +182,168 @@ function renderSpend() {
     li.append(el('span', 'log__a', money(S.log[k])));
     list.append(li);
   }
+  renderChart();
+}
+
+/* ── График за 30 дней ─────────────────────────────────────── */
+/* Одна серия → без легенды, заголовок называет её сам.
+   Значения не подписаны на каждом столбце: подпись только у пика,
+   остальное читается по оси, тултипу и списку «История» ниже. */
+const NS = 'http://www.w3.org/2000/svg';
+const svgEl = (tag, attrs) => {
+  const n = document.createElementNS(NS, tag);
+  for (const k in attrs) n.setAttribute(k, attrs[k]);
+  return n;
+};
+const shortNum = n => {
+  if (n >= 1e6) return (n / 1e6).toFixed(n >= 1e7 ? 0 : 1).replace('.0', '') + ' млн';
+  if (n >= 1000) return (n / 1000).toFixed(n >= 1e4 ? 0 : 1).replace('.0', '') + 'к';
+  return String(Math.round(n));
+};
+const shortDay = key => {
+  const [y, m, d] = key.split('-').map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }).replace('.', '');
+};
+
+const CH = { padT: 16, padR: 42, plotH: 118, axisH: 18, gap: 2, days: 30 };
+let chartOff = null; // снимает слушатели прошлой отрисовки
+
+function chartSeries() {
+  const t = dayKey(), out = [];
+  for (let i = CH.days - 1; i >= 0; i--) {
+    const k = shift(t, -i);
+    out.push({ key: k, v: S.log[k] || 0, isToday: i === 0 });
+  }
+  return out;
+}
+
+function renderChart() {
+  const wrap = $('#chart-wrap'), svg = $('#chart');
+  const data = chartSeries();
+  const total = data.reduce((a, d) => a + d.v, 0);
+  const avg = total / CH.days;
+  let peak = 0, peakI = 0;
+  data.forEach((d, i) => { if (d.v > peak) { peak = d.v; peakI = i; } });
+
+  $('#chart-hero').textContent = money(total);
+  $('#chart-sub').textContent = total > 0
+    ? `в среднем ${money(avg)} в день`
+    : 'нет записанных трат';
+
+  // hidden как атрибут: у SVGElement нет IDL-свойства hidden
+  wrap.querySelector('.chart-empty')?.remove();
+  $('#chart-tip').hidden = true;
+  if (chartOff) { chartOff(); chartOff = null; }
+  if (total <= 0) {
+    svg.setAttribute('hidden', '');
+    wrap.append(el('div', 'chart-empty', 'Запиши первую трату — здесь появится график'));
+    return;
+  }
+  svg.removeAttribute('hidden');
+
+  const W = wrap.clientWidth;
+  if (!W) return; // ещё не в лейауте — перерисует ResizeObserver
+  const plotW = Math.max(60, W - CH.padR);
+  const H = CH.padT + CH.plotH + CH.axisH;
+  const base = CH.padT + CH.plotH;
+  const slot = plotW / CH.days;
+  const barW = Math.max(2, slot - CH.gap);
+  const yMax = peak || 1;
+  const xAt = i => i * slot + CH.gap / 2;
+  const hAt = v => (v <= 0 ? 0 : Math.max(3, (v / yMax) * CH.plotH));
+
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.setAttribute('height', H);
+  svg.setAttribute('aria-label',
+    `График трат по дням за 30 дней. Всего ${money(total)}, в среднем ${money(avg)} в день, ` +
+    `максимум ${money(peak)} — ${prettyDay(data[peakI].key)}. Значения по дням есть в списке «История» ниже.`);
+  svg.textContent = '';
+
+  // Сетка: сплошные волосяные линии (верх шкалы и базовая)
+  svg.append(svgEl('line', { class: 'grid', x1: 0, y1: CH.padT, x2: plotW, y2: CH.padT }));
+  svg.append(svgEl('line', { class: 'grid', x1: 0, y1: base, x2: plotW, y2: base }));
+  const maxLbl = svgEl('text', { class: 'tick tick--num', x: plotW + 6, y: CH.padT + 3.5 });
+  maxLbl.textContent = shortNum(peak);
+  svg.append(maxLbl);
+
+  // Опорная линия среднего — пунктир, потому что это порог, а не сетка
+  const avgY = base - (avg / yMax) * CH.plotH;
+  if (avg > 0 && base - avgY > 10) {
+    svg.append(svgEl('line', { class: 'avg', x1: 0, y1: avgY, x2: plotW, y2: avgY }));
+    const al = svgEl('text', { class: 'tick', x: plotW + 6, y: avgY + 3.5 });
+    al.textContent = 'ср.';
+    svg.append(al);
+  }
+
+  // Столбцы: скруглённый на 4px верх, посажены на базовую линию
+  const bars = [];
+  data.forEach((d, i) => {
+    const x = xAt(i);
+    if (d.v <= 0) {
+      svg.append(svgEl('rect', { class: 'stub', x, y: base - 2, width: barW, height: 2, rx: 1 }));
+      bars.push(null);
+      return;
+    }
+    const h = hAt(d.v), y = base - h, r = Math.min(4, barW / 2, h);
+    const p = svgEl('path', {
+      class: 'bar',
+      d: `M${x} ${base}L${x} ${y + r}Q${x} ${y} ${x + r} ${y}` +
+         `L${x + barW - r} ${y}Q${x + barW} ${y} ${x + barW} ${y + r}L${x + barW} ${base}Z`,
+    });
+    svg.append(p);
+    bars.push(p);
+  });
+
+  // Подпись только у пика
+  const peakX = Math.min(Math.max(xAt(peakI) + barW / 2, 14), plotW - 14);
+  const pl = svgEl('text', { class: 'peak', x: peakX, y: base - hAt(peak) - 5, 'text-anchor': 'middle' });
+  pl.textContent = shortNum(peak);
+  svg.append(pl);
+
+  // Ось X: только края и середина, чтобы подписи не сталкивались
+  const ticks = [
+    [0, shortDay(data[0].key), 'start'],
+    [14, shortDay(data[14].key), 'middle'],
+    [29, 'сегодня', 'end'],
+  ];
+  for (const [i, txt, anchor] of ticks) {
+    const x = anchor === 'start' ? 0 : anchor === 'end' ? plotW : xAt(i) + barW / 2;
+    const t = svgEl('text', { class: 'tick', x, y: H - 4, 'text-anchor': anchor });
+    t.textContent = txt;
+    svg.append(t);
+  }
+
+  // Наведение: ближайший столбец по всей высоте — без пиксельного прицеливания
+  const hit = svgEl('rect', { class: 'hit', x: 0, y: 0, width: plotW, height: H });
+  svg.append(hit);
+  const tip = $('#chart-tip');
+  let hot = null;
+  const clear = () => { if (hot) hot.classList.remove('is-hot'); hot = null; tip.hidden = true; };
+  const move = e => {
+    const r = svg.getBoundingClientRect();
+    const px = (e.clientX - r.left) * (W / r.width);
+    const i = Math.min(CH.days - 1, Math.max(0, Math.floor(px / slot)));
+    const d = data[i];
+    if (hot) hot.classList.remove('is-hot');
+    hot = bars[i];
+    if (hot) hot.classList.add('is-hot');
+    tip.textContent = '';
+    const b = el('b', null, money(d.v));
+    const s = el('span', null, d.isToday ? 'сегодня' : prettyDay(d.key));
+    tip.append(b, s);
+    tip.hidden = false;
+    const scale = r.width / W;
+    tip.style.left = Math.min(Math.max((xAt(i) + barW / 2) * scale, 46), r.width - 46) + 'px';
+    tip.style.top = (base - hAt(d.v) - 8) * scale + 'px';
+  };
+  svg.addEventListener('pointermove', move);
+  svg.addEventListener('pointerdown', move);
+  svg.addEventListener('pointerleave', clear);
+  chartOff = () => {
+    svg.removeEventListener('pointermove', move);
+    svg.removeEventListener('pointerdown', move);
+    svg.removeEventListener('pointerleave', clear);
+  };
 }
 
 function renderCats() {
@@ -362,6 +524,15 @@ function initEvents() {
     $('#name-input').value = '';
     initOnboarding();
   });
+
+  // График перерисовывается только при смене ширины — иначе ResizeObserver зациклится
+  if ('ResizeObserver' in window) {
+    let lastW = 0;
+    new ResizeObserver(entries => {
+      const w = Math.round(entries[0].contentRect.width);
+      if (w && w !== lastW) { lastW = w; renderChart(); }
+    }).observe($('#chart-wrap'));
+  }
 
   // Смена суток при открытом приложении
   document.addEventListener('visibilitychange', () => { if (!document.hidden) renderAll(); });

@@ -1,5 +1,5 @@
 /* Service worker: офлайн-оболочка приложения. */
-const VERSION = 'finan-v1';
+const VERSION = 'finan-v2';
 const SHELL = [
   './',
   'index.html',

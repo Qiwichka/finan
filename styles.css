@@ -195,6 +195,44 @@ select.input{appearance:none;padding-right:30px;
 .stat__v{font-family:var(--num);font-size:18px;font-weight:650;font-variant-numeric:tabular-nums}
 .stat__k{margin-top:2px;font-size:12px;color:var(--faint)}
 
+/* ── График за 30 дней ─────────────────────────────────────── */
+/* Цвет столбцов проверен валидатором dataviz на фоне --surface:
+   L 0.61 (полоса 0.48–0.67), контраст 4.55:1. */
+.chart-card{
+  --chart-bar:#D5714F;
+  --chart-grid:#33322F;
+  --chart-axis:#8A8780;
+  --chart-track:#333230;
+  padding:16px;border-radius:var(--r-lg);
+  background:var(--surface);border:1px solid var(--border-soft);
+}
+.chart-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px}
+.chart-title{margin:0;font-size:15px;font-weight:600}
+.chart-sub{margin:2px 0 0;font-size:12px;color:var(--faint)}
+.chart-hero{font-family:var(--num);font-size:24px;font-weight:650;letter-spacing:-.02em;white-space:nowrap}
+.chart-wrap{position:relative}
+.chart{display:block;width:100%;touch-action:pan-y}
+.chart .grid{stroke:var(--chart-grid);stroke-width:1}
+.chart .avg{stroke:var(--chart-axis);stroke-width:1;stroke-dasharray:3 3;opacity:.7}
+.chart .bar{fill:var(--chart-bar)}
+.chart .stub{fill:var(--chart-track)}
+.chart .tick{fill:var(--chart-axis);font-size:10px;font-family:var(--font)}
+.chart .tick--num{font-variant-numeric:tabular-nums}
+.chart .peak{fill:var(--text);font-size:10px;font-weight:600;font-family:var(--font)}
+.chart .hit{fill:transparent}
+.chart .bar.is-hot{fill:var(--accent-hi)}
+.tip{
+  position:absolute;z-index:5;pointer-events:none;
+  transform:translate(-50%,-100%);
+  padding:7px 10px;border-radius:9px;white-space:nowrap;
+  background:var(--surface-3);border:1px solid var(--border);
+  box-shadow:0 6px 18px rgba(0,0,0,.45);
+  font-size:12px;line-height:1.35;
+}
+.tip b{display:block;font-family:var(--num);font-size:14px;font-weight:650;font-variant-numeric:tabular-nums}
+.tip span{color:var(--muted)}
+.chart-empty{padding:20px 8px;text-align:center;color:var(--faint);font-size:13px}
+
 .section-title{margin:6px 0 -4px;font-size:13px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--faint)}
 
 .log{list-style:none;margin:0;padding:0;display:grid;gap:1px;border-radius:var(--r-md);overflow:hidden;background:var(--border-soft)}
